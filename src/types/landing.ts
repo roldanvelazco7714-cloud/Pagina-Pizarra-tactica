@@ -107,7 +107,8 @@ export type Web3FormsErrorReason =
   | "missing_key"
   | "timeout"
   | "network"
-  | "api_error";
+  | "api_error"
+  | "validation";
 
 export type Web3FormsResult =
   | {

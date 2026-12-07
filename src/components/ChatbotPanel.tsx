@@ -1,9 +1,17 @@
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { SITE_CONFIG } from "../config/site";
 import { QUICK_QUESTIONS, getAssistantReply } from "../data/chatbotKnowledge";
-import { submitChatTranscriptReport } from "../services/web3forms";
+import {
+  getRemainingCooldownSeconds,
+  isValidOptionalEmail,
+  recordSubmissionTimestamp,
+  submitChatTranscriptReport,
+} from "../services/web3forms";
 import type { ChatMessage } from "../types/landing";
 import { CheckIcon, CloseIcon, MailIcon, SendIcon } from "./icons";
+
+const CHAT_REPORT_COOLDOWN_SECONDS = 20;
+const CHAT_REPORT_COOLDOWN_KEY = "pizarra_chat_report_last_submit";
 
 interface ChatbotPanelProps {
   readonly isOpen: boolean;
@@ -37,6 +45,9 @@ export default function ChatbotPanel({ isOpen, onClose }: ChatbotPanelProps) {
   const [reportNote, setReportNote] = useState("");
   const [botcheck, setBotcheck] = useState(false);
   const [isSendingReport, setIsSendingReport] = useState(false);
+  const [cooldownLeft, setCooldownLeft] = useState(() =>
+    getRemainingCooldownSeconds(CHAT_REPORT_COOLDOWN_KEY, CHAT_REPORT_COOLDOWN_SECONDS),
+  );
   const [reportSuccess, setReportSuccess] = useState<string | null>(null);
   const [reportError, setReportError] = useState<{
     readonly message: string;
@@ -66,6 +77,18 @@ export default function ChatbotPanel({ isOpen, onClose }: ChatbotPanelProps) {
       messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
     }
   }, [messages, isOpen, reportOpen]);
+
+  useEffect(() => {
+    if (cooldownLeft <= 0) {
+      return;
+    }
+    const timer = window.setInterval(() => {
+      setCooldownLeft((prev) => (prev <= 1 ? 0 : prev - 1));
+    }, 1000);
+    return () => {
+      window.clearInterval(timer);
+    };
+  }, [cooldownLeft]);
 
   const appendConversationTurn = (userText: string) => {
     const cleanText = userText.trim();
@@ -104,7 +127,15 @@ export default function ChatbotPanel({ isOpen, onClose }: ChatbotPanelProps) {
 
   const handleSendReport = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (isSendingReport) {
+    if (isSendingReport || cooldownLeft > 0) {
+      return;
+    }
+
+    if (!isValidOptionalEmail(reportEmail)) {
+      setReportError({
+        message:
+          "El email ingresado no tiene un formato válido. Corrígelo o déjalo vacío.",
+      });
       return;
     }
 
@@ -136,6 +167,8 @@ export default function ChatbotPanel({ isOpen, onClose }: ChatbotPanelProps) {
       );
       setReportNote("");
       setReportOpen(false);
+      recordSubmissionTimestamp(CHAT_REPORT_COOLDOWN_KEY);
+      setCooldownLeft(CHAT_REPORT_COOLDOWN_SECONDS);
       return;
     }
 
@@ -269,6 +302,7 @@ export default function ChatbotPanel({ isOpen, onClose }: ChatbotPanelProps) {
             <input
               type="checkbox"
               name="botcheck"
+              autoComplete="off"
               checked={botcheck}
               onChange={(e) => setBotcheck(e.target.checked)}
               tabIndex={-1}
@@ -306,10 +340,14 @@ export default function ChatbotPanel({ isOpen, onClose }: ChatbotPanelProps) {
             />
             <button
               type="submit"
-              disabled={isSendingReport}
+              disabled={isSendingReport || cooldownLeft > 0}
               className="inline-flex min-h-[40px] w-full touch-manipulation items-center justify-center rounded-lg bg-emerald-500 px-3 py-1.5 text-xs font-bold text-[#031510] transition-colors hover:bg-emerald-400 disabled:opacity-60"
             >
-              {isSendingReport ? "Enviando resumen..." : "Confirmar y enviar al equipo"}
+              {isSendingReport
+                ? "Enviando resumen..."
+                : cooldownLeft > 0
+                  ? `Espera (${cooldownLeft}s)`
+                  : "Confirmar y enviar al equipo"}
             </button>
           </form>
         )}

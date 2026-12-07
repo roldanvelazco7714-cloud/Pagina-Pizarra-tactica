@@ -1,13 +1,20 @@
-import { type FormEvent, type KeyboardEvent, useEffect, useState } from "react";
+import { type FormEvent, type KeyboardEvent, useEffect, useRef, useState } from "react";
 import { SITE_CONFIG } from "../config/site";
 import { FOOTBALL_CATEGORIES } from "../data/landingContent";
-import { submitFeedbackReport } from "../services/web3forms";
+import {
+  getRemainingCooldownSeconds,
+  isValidOptionalEmail,
+  recordSubmissionTimestamp,
+  submitFeedbackReport,
+} from "../services/web3forms";
 import type { FootballCategory } from "../types/landing";
 import { CheckIcon, MailIcon, StarIcon } from "./icons";
 
 const MIN_COMMENT_LENGTH = 8;
 const MAX_COMMENT_LENGTH = 1500;
 const COOLDOWN_SECONDS = 20;
+const MIN_HUMAN_FILL_MS = 2_000;
+const FEEDBACK_COOLDOWN_KEY = "pizarra_feedback_last_submit";
 
 export function FeedbackSection() {
   const [name, setName] = useState("");
@@ -18,7 +25,10 @@ export function FeedbackSection() {
   const [botcheck, setBotcheck] = useState(false);
 
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [cooldownLeft, setCooldownLeft] = useState(0);
+  const [cooldownLeft, setCooldownLeft] = useState(() =>
+    getRemainingCooldownSeconds(FEEDBACK_COOLDOWN_KEY, COOLDOWN_SECONDS),
+  );
+  const mountedAtRef = useRef<number>(Date.now());
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [errorState, setErrorState] = useState<{
     readonly message: string;
@@ -53,6 +63,15 @@ export function FeedbackSection() {
       return;
     }
 
+    if (!isValidOptionalEmail(email)) {
+      setErrorState({
+        message:
+          "El email ingresado no tiene un formato válido. Corrígelo o déjalo vacío.",
+      });
+      setStatusMessage(null);
+      return;
+    }
+
     const trimmedComment = comment.trim();
     if (trimmedComment.length < MIN_COMMENT_LENGTH) {
       setErrorState({
@@ -66,13 +85,14 @@ export function FeedbackSection() {
     setErrorState(null);
     setStatusMessage(null);
 
+    const isTooFastBot = Date.now() - mountedAtRef.current < MIN_HUMAN_FILL_MS;
     const result = await submitFeedbackReport({
       name,
       email,
       category,
       rating,
       comment: trimmedComment,
-      botcheck,
+      botcheck: botcheck || isTooFastBot,
     });
 
     setIsSubmitting(false);
@@ -85,6 +105,7 @@ export function FeedbackSection() {
       setName("");
       setEmail("");
       setRating(5);
+      recordSubmissionTimestamp(FEEDBACK_COOLDOWN_KEY);
       setCooldownLeft(COOLDOWN_SECONDS);
       return;
     }
@@ -122,6 +143,7 @@ export function FeedbackSection() {
           <input
             type="checkbox"
             name="botcheck"
+            autoComplete="off"
             checked={botcheck}
             onChange={(e) => setBotcheck(e.target.checked)}
             tabIndex={-1}
