@@ -42,7 +42,7 @@ export const BENEFITS: readonly BenefitItem[] = [
     icon: "export",
     title: "Exportación Profesional",
     description:
-      "Descarga tus ejercicios en Video MP4 para el grupo de WhatsApp y fichas metodológicas en PDF listas para imprimir o archivar.",
+      "Descarga tus ejercicios en video MP4 para grupos de WhatsApp, y genera fichas metodológicas, reportes individuales de tus jugadores y del plantel completo en PDF listos para imprimir o archivar.",
   },
   {
     id: "multi-dispositivo-pwa",
