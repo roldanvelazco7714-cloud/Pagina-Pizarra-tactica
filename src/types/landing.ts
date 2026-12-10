@@ -153,3 +153,23 @@ export interface DemoCaptureItem {
   readonly width: number;
   readonly height: number;
 }
+
+export type LegalDocumentId =
+  | "terminos"
+  | "privacidad"
+  | "reembolsos"
+  | "arrepentimiento";
+
+export interface LegalSection {
+  readonly heading: string;
+  readonly paragraphs: readonly string[];
+}
+
+export interface LegalDocument {
+  readonly id: LegalDocumentId;
+  readonly label: string;
+  readonly title: string;
+  readonly subtitle: string;
+  readonly updatedAt: string;
+  readonly sections: readonly LegalSection[];
+}

@@ -194,7 +194,7 @@ export function HeroSection() {
         <div className="lg:col-span-6">
           <div className="inline-flex items-center gap-2 rounded-full border border-emerald-500/35 bg-emerald-500/10 px-3.5 py-1.5 text-xs font-semibold tracking-wide text-emerald-300 sm:text-sm">
             <span className="h-2 w-2 rounded-full bg-emerald-400" aria-hidden="true" />
-            <span>Acceso Anticipado · 100% Gratis por tiempo limitado</span>
+            <span>Plan Gratis y Plan Pro disponibles</span>
           </div>
 
           <h1 className="mt-5 text-3xl leading-tight font-extrabold tracking-tight text-white sm:text-4xl lg:text-5xl lg:leading-[1.12]">
